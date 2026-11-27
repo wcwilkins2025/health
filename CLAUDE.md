@@ -18,6 +18,7 @@ Static site on GitHub Pages (`wcwilkins2025/health`, Pages from `main` at the ro
 - Bring!: `supabase/functions/bring/core.js` (plain JS, tested in node with a stand-in Bring!: connect, lists, pick, send; the catalog name used where Bring! has one) and `index.ts` (Deno: auth, one `user_bring` row per person). Each person connects their own Bring! account on the Shopping page (`HT.bringCall`). The sign-in is sealed AES-256-GCM under the function secret `BRING_SEAL_KEY`, user id as associated data; never stored or returned in the clear.
 - `js/store.js` load skips a table the database does not have yet (PGRST205), so a page newer than the schema still opens.
 - Open sign-up: `account.html` is the signed-out front page (what it does, Create account, Sign in). Both email a 6-digit code (`signInWithOtp`, `shouldCreateUser` true only for Create account) checked with `verifyOtp` type `email`; no passwords, no links in the emails. The pending email is kept an hour in localStorage so a phone reload keeps the code box. Link previews (og/twitter tags, `og-image.png`) on `index.html` and `account.html`.
+- Release notes: `data/releases.js` (`HT.RELEASES`, newest first) shown on `whats-new.html`, linked in the footer `renderNav` adds to every app page. Add a release at the top, in plain words, each time a change goes live.
 - `supabase/schema.sql` tables, one "own rows" policy per table, `delete_me()`.
 - Plan day and slot ids are numbers made from the plan id: day = plan*10 + day index, slot = plan*100 + day*10 + slot index.
 

@@ -62,6 +62,8 @@ function renderNav() {
   const links = NAV.map(([href, label]) => `<a href="${href}" class="${PAGE === href ? "active" : ""}">${label}</a>`).join("");
   document.body.insertAdjacentHTML("afterbegin",
     `<header class="top"><div class="wrap"><span class="brand">Steadfast Health</span><nav>${links}</nav><span class="acct" id="acct"></span></div></header>`);
+  // every app page ends with the release notes and what is kept
+  document.body.insertAdjacentHTML("beforeend", `<footer class="small muted" style="text-align:center;padding:18px 16px 28px"><a href="whats-new.html">What's new</a> · <a href="privacy.html">What is kept</a></footer>`);
   HT.ready.then(S => {
     const who = HT.E.get(S, "name") || S.email;
     el("acct").innerHTML = `<a href="account.html" title="${esc(S.email)}">${esc(who || "Account")}</a>`;

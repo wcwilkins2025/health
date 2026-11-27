@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What's new · Steadfast Health</title>
+<meta name="description" content="Every change to Steadfast Health, newest first. Free meal plans, weigh-ins and a workout log, with quantum-safe encryption for stored sign-ins.">
+<link rel="stylesheet" href="style.css?v=16">
+<link rel="icon" href="icons/icon-192.png">
+</head>
+<body>
+<main>
+  <div class="card auth" style="max-width:720px">
+    <h1>What's new</h1>
+    <p class="muted" style="margin-top:-8px">Every change to Steadfast Health, newest first. <a href="index.html">Open the app</a> · <a href="privacy.html">What is kept</a></p>
+    <div id="releases"></div>
+  </div>
+</main>
+<script src="data/releases.js?v=1"></script>
+<script>
+(function () {
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const nice = d => new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+  document.getElementById("releases").innerHTML = HT.RELEASES.map(r =>
+    `<section style="margin-top:22px"><h2 style="margin-bottom:2px">${esc(r.title)}</h2><p class="small muted" style="margin:0 0 6px"><time datetime="${r.date}">${nice(r.date)}</time></p>
+     <ul>${r.items.map(i => `<li>${esc(i)}</li>`).join("")}</ul></section>`).join("");
+})();
+</script>
+<!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "6b305062de67418cad0cc80e9af92d66"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
