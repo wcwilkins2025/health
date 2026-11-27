@@ -18,7 +18,7 @@
 <script src="js/store.js?v=8"></script>
 <script src="js/engine.js?v=12"></script>
 <script src="js/api.js?v=8"></script>
-<script src="js/app.js?v=10"></script>
+<script src="js/app.js?v=11"></script>
 </head>
 <body>
 <main>
@@ -36,9 +36,21 @@
     <p class="small muted" style="margin:8px 0 0">Only weeks with a meal plan are listed. Tick more than one to shop for them together; quantities add up across the weeks.</p>
   </div>
 
-  <div class="card" style="margin-bottom:14px; display:flex; gap:10px; align-items:center; flex-wrap:wrap">
-    <button id="copy-list">Copy the list</button>
-    <span class="small muted">The checked items, or the whole list when nothing is checked, as text to paste into Bring!, Notes or a message.</span>
+  <div class="card" style="margin-bottom:14px">
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap">
+      <button id="bring-send">Send to Bring!</button>
+      <button class="ghost" id="copy-list">Copy the list</button>
+      <span class="small muted" id="bring-line">The checked items, or the whole list when nothing is checked.</span>
+    </div>
+    <form id="bring-connect" style="display:none; margin-top:12px" class="act-form" autocomplete="off">
+      <p class="small" style="grid-column:1/-1; margin:0">Connect your own Bring! account once. Use the email and password you sign in to Bring! with (in the Bring! app: Profile; if you signed up with Google or Apple, set a password there first). Your sign-in is locked with AES-256 encryption on the server and used only to add your items to your list. Nobody, including this site's owner, can read it back.</p>
+      <label>Bring! email <input type="email" id="bring-email" autocomplete="off" required></label>
+      <label>Bring! password <input type="password" id="bring-pw" autocomplete="new-password" required></label>
+      <div style="grid-column:1/-1; display:flex; gap:10px"><button type="submit" id="bring-go">Connect Bring!</button><button type="button" class="ghost" id="bring-cancel">Cancel</button></div>
+    </form>
+    <div id="bring-set" class="small muted" style="display:none; margin-top:10px">
+      Sends to <select id="bring-list" style="font-size:14px"></select> in the Bring! account <span id="bring-who"></span>. <button type="button" class="small ghost" id="bring-off">Disconnect</button>
+    </div>
   </div>
 
   <div id="empty" class="card muted" style="display:none">No plan for this week. <a href="plan.html">Generate one</a> and the list builds itself.</div>
@@ -116,7 +128,56 @@ el("copy-list").addEventListener("click", async () => {
   catch (e) { flash("msg", "Could not copy: " + e.message, "err"); }
 });
 
+// ---- send to the person's own Bring! list ----
+let bring = { connected: false };
+function chosenItems() { const all = lastGroups.flatMap(g => g.items), on = all.filter(it => it.checked); return on.length ? on : all; }
+function showBring(lists) {
+  el("bring-set").style.display = bring.connected ? "" : "none";
+  if (!bring.connected) return;
+  el("bring-who").textContent = bring.email;
+  const ls = lists || [{ uuid: bring.list_uuid, name: bring.list_name }];
+  el("bring-list").innerHTML = ls.map(l => `<option value="${esc(l.uuid)}"${l.uuid === bring.list_uuid ? " selected" : ""}>${esc(l.name)}</option>`).join("");
+}
+async function bringInit() {
+  if (!HT.bringCall) { el("bring-send").style.display = "none"; return; }
+  try { bring = await HT.bringCall({ action: "status" }); showBring(); } catch (e) { bring = { connected: false }; }
+}
+el("bring-send").addEventListener("click", async () => {
+  if (!bring.connected) { el("bring-connect").style.display = ""; el("bring-email").focus(); return; }
+  const items = chosenItems();
+  if (!items.length) { flash("msg", "Nothing on the list yet.", "err"); return; }
+  el("bring-send").disabled = true; flash("msg", "Sending to Bring!…");
+  try {
+    const r = await HT.bringCall({ action: "send", items: items.map(it => ({ name: it.name, spec: qty(it) })) });
+    flash("msg", `Sent ${r.sent} item${r.sent === 1 ? "" : "s"} to ${r.list_name} in Bring!.`);
+  } catch (e) { flash("msg", e.message, "err"); }
+  el("bring-send").disabled = false;
+});
+el("bring-connect").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  el("bring-go").disabled = true; flash("msg", "Checking with Bring!…");
+  try {
+    const r = await HT.bringCall({ action: "connect", email: el("bring-email").value, password: el("bring-pw").value });
+    bring = r; el("bring-pw").value = ""; el("bring-connect").style.display = "none"; showBring(r.lists);
+    flash("msg", `Bring! connected. Items go to ${r.list_name}; tap Send to Bring! now.`);
+  } catch (e) { flash("msg", e.message, "err"); }
+  el("bring-pw").value = ""; el("bring-go").disabled = false;
+});
+el("bring-cancel").addEventListener("click", () => { el("bring-pw").value = ""; el("bring-connect").style.display = "none"; });
+el("bring-list").addEventListener("focus", async () => {
+  if (el("bring-list").dataset.loaded) return;
+  try { const r = await HT.bringCall({ action: "lists" }); el("bring-list").dataset.loaded = "1"; showBring(r.lists); } catch (e) { flash("msg", e.message, "err"); }
+});
+el("bring-list").addEventListener("change", async () => {
+  try { bring = await HT.bringCall({ action: "pick", list_uuid: el("bring-list").value }); flash("msg", `Items now go to ${bring.list_name}.`); } catch (e) { flash("msg", e.message, "err"); }
+});
+el("bring-off").addEventListener("click", async () => {
+  if (!confirm("Disconnect Bring!? Your saved Bring! sign-in is deleted.")) return;
+  try { bring = await HT.bringCall({ action: "disconnect" }); showBring(); flash("msg", "Bring! disconnected; the saved sign-in is deleted."); } catch (e) { flash("msg", e.message, "err"); }
+});
+
 initWeeks().catch(e => flash("msg", e.message, "err"));
+bringInit();
 </script>
 <!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "6b305062de67418cad0cc80e9af92d66"}'></script><!-- End Cloudflare Web Analytics -->
 </body>

@@ -53,6 +53,18 @@ The AI runs in a Supabase Edge Function, `supabase/functions/ai`, so the key nev
 
 Groq and Gemini can be tried for free. Claude gives the best coaching; on the lowest tier (Claude Haiku) a month of daily use by one person is a few cents to a dollar or two.
 
+## 6. Send to Bring!
+
+The Shopping page sends the list to each person's own Bring! list. Each person connects their own Bring! account there (email and password; Bring! has no public API, so this uses the endpoints Bring!'s own apps use).
+
+1. Run `supabase/schema.sql` again (it adds `user_bring`, readable only by the function).
+2. Make the sealing key once and keep it only as a function secret (never in the repo or the database). Losing it only means everyone connects Bring! again; changing it does the same.
+   ```
+   supabase secrets set BRING_SEAL_KEY=$(openssl rand -base64 32)
+   supabase functions deploy bring
+   ```
+3. The sign-in is sealed with AES-256-GCM (the cipher named for data at rest in the NSA's quantum-safe suite, CNSA 2.0), a fresh nonce each time, bound to the person's user id. The row holds only `{sealed, list_uuid, list_name}`.
+
 ## After an update
 
 When a change adds a table (the daily check-in did), open **SQL Editor**, paste all of `supabase/schema.sql` again and press **Run**. It only adds what is missing; nothing that is there is touched.

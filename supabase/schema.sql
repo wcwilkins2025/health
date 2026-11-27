@@ -187,10 +187,17 @@ create table if not exists public.user_ai_keys (
   data       jsonb not null default '{}'::jsonb,
   updated_at timestamptz not null default now()
 );
+-- each person's own Bring! sign-in, sealed with AES-256-GCM by the bring function (data: {sealed, list_uuid, list_name});
+-- like user_ai_keys, only the function reads or writes it, and even it needs its secret key to open the sign-in
+create table if not exists public.user_bring (
+  user_id    uuid primary key references auth.users (id) on delete cascade,
+  data       jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
 do $$
 declare t text;
 begin
-  foreach t in array array['ai_config', 'app_owners', 'ai_usage', 'user_ai_keys'] loop
+  foreach t in array array['ai_config', 'app_owners', 'ai_usage', 'user_ai_keys', 'user_bring'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from anon, authenticated', t);
     execute format('grant select, insert, update, delete on public.%I to service_role', t);   -- the ai function's own access, stated, not assumed

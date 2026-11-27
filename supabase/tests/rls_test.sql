@@ -48,7 +48,7 @@ select pg_temp.check((select count(*) from public.weight_log) = 1, 'B sees only 
 do $$
 declare t text;
 begin
-  foreach t in array array['ai_config','app_owners','ai_usage','user_ai_keys'] loop
+  foreach t in array array['ai_config','app_owners','ai_usage','user_ai_keys','user_bring'] loop
     begin
       execute format('select count(*) from public.%I', t);
       raise exception 'FAIL: a signed-in person read %', t;
@@ -64,14 +64,14 @@ select set_config('request.jwt.claim.sub', '', false);
 do $$
 declare t text;
 begin
-  foreach t in array array['settings','weight_log','bp_log','foods_custom','meal_prefs','plans','gym_sets','gym_workouts','blog_posts','checkins','ai_messages','ai_cards','meals_custom','pantry','activities','ai_config','app_owners','ai_usage','user_ai_keys'] loop
+  foreach t in array array['settings','weight_log','bp_log','foods_custom','meal_prefs','plans','gym_sets','gym_workouts','blog_posts','checkins','ai_messages','ai_cards','meals_custom','pantry','activities','ai_config','app_owners','ai_usage','user_ai_keys','user_bring'] loop
     begin
       execute format('select count(*) from public.%I', t);
       raise exception 'FAIL: a visitor read %', t;
     exception when insufficient_privilege then null;
     end;
   end loop;
-  raise notice 'ok   a visitor cannot read any of the 19 tables';
+  raise notice 'ok   a visitor cannot read any of the 20 tables';
   begin
     perform public.delete_me();
     raise exception 'FAIL: a visitor ran delete_me';

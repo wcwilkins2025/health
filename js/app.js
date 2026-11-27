@@ -22,6 +22,15 @@ HT.aiCall = HT.sb ? async body => {
   const e = new Error(msg); e.status = status; throw e;
 } : null;
 
+// Bring!: the person's own Bring! account, through the bring function (the sign-in is sealed there, never in a browser)
+HT.bringCall = HT.sb ? async body => {
+  const { data, error } = await HT.sb.functions.invoke("bring", { body });
+  if (!error) return data;
+  let msg = "The Bring! service did not answer. Try again in a minute.";
+  try { const j = await error.context.json(); msg = j.error || msg; } catch (e) {}
+  throw new Error(msg);
+} : null;
+
 // One promise per page: the signed-in person's rows, loaded. Pages call api() at once; it waits on this.
 // Preview on this PC with no Supabase project: one local person, rows kept in this browser only.
 HT.local = !HT.configured && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);

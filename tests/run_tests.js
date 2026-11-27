@@ -503,6 +503,40 @@ async function section(name, fn) { current = name; console.log(name); try { awai
     check('a routine becomes your workouts', (await api('GET', '/api/workouts')).some(w => w.workout === 'Upper' && w.exercises.length === 6));
   });
 
+  await section('14. Bring! (a stand-in Bring!, nothing sent)', async () => {
+    const B = await import(require('url').pathToFileURL(path.join(root, 'supabase/functions/bring/core.js')).href);
+    const sent = [];
+    const res = (status, body) => ({ status, ok: status < 400, json: async () => body, text: async () => body == null ? '' : JSON.stringify(body) });
+    const deps = { fetch: async (url, init) => {
+      if (url.endsWith('v2/bringauth')) { const f = new URLSearchParams(init.body); return f.get('password') === 'right' ? res(200, { uuid: 'u1', publicUuid: 'p1', access_token: 'tok', token_type: 'Bearer', bringListUUID: 'L2' }) : res(401, { message: 'no' }); }
+      if (init.headers && init.headers.Authorization !== 'Bearer tok') return res(401, {});
+      if (url.endsWith('bringusers/u1/lists')) return res(200, { lists: [{ listUuid: 'L1', name: 'Costco' }, { listUuid: 'L2', name: 'Home' }] });
+      if (url.endsWith('bringusersettings/u1')) return res(200, { userlistsettings: [{ listUuid: 'L2', usersettings: [{ key: 'listArticleLanguage', value: 'en-US' }] }] });
+      if (url.endsWith('articles.en-US.json')) return res(200, { Milch: 'Milk', Eier: 'Eggs' });
+      if (url.includes('v2/bringlists/') && init.method === 'PUT') { sent.push({ url, body: JSON.parse(init.body) }); return res(200, null); }
+      return res(404, {});
+    } };
+    check('a wrong Bring! password is refused in plain words', await throws(() => B.handle('connect', { email: 'a@b.c', password: 'wrong' }, null, deps), 422));
+    const c = await B.handle('connect', { email: 'a@b.c', password: 'right' }, null, deps);
+    check('connect: the default list first and chosen', c.save.list_uuid === 'L2' && c.reply.list_name === 'Home' && c.reply.lists[0].uuid === 'L2' && c.reply.connected && !('password' in c.reply));
+    const s = await B.handle('send', { items: [{ name: 'eggs', spec: '12' }, { name: 'Ribeye steak', spec: '2 lbs' }] }, c.save, deps);
+    const ch = sent[0].body.changes;
+    check('send: to the chosen list, catalog names where Bring! has them, the rest as typed', s.reply.sent === 2 && sent[0].url.endsWith('v2/bringlists/L2/items') &&
+      ch[0].itemId === 'Eier' && ch[0].spec === '12' && ch[1].itemId === 'Ribeye steak' && ch.every(x => x.operation === 'TO_PURCHASE'));
+    const p = await B.handle('pick', { list_uuid: 'L1' }, c.save, deps);
+    check('pick another list; a list not in the account is refused', p.save.list_name === 'Costco' && await throws(() => B.handle('pick', { list_uuid: 'nope' }, c.save, deps), 422));
+    check('not connected: send refused; disconnect deletes', await throws(() => B.handle('send', { items: [{ name: 'x' }] }, null, deps), 422) && (await B.handle('disconnect', {}, c.save, deps)).save === null);
+    // the sign-in at rest
+    const key = Buffer.from(require('crypto').randomBytes(32)).toString('base64'), other = Buffer.from(require('crypto').randomBytes(32)).toString('base64');
+    const row = await B.closeRow(c.save, key, 'user-1'), again = await B.closeRow(c.save, key, 'user-1');
+    check('stored sealed: no email or password in the row, a fresh nonce each time', !JSON.stringify(row).includes('right') && !JSON.stringify(row).includes('a@b.c') && row.sealed.startsWith('v1.') && row.sealed !== again.sealed);
+    const back = await B.openRow(row, key, 'user-1');
+    check('opens with the key, for the same person', back.email === 'a@b.c' && back.password === 'right' && back.list_uuid === 'L2');
+    const tampered = { ...row, sealed: row.sealed.slice(0, -4) + (row.sealed.slice(-4) === 'AAAA' ? 'BBBB' : 'AAAA') };
+    check('does not open for another account, with another key, or changed', await throws(() => B.openRow(row, key, 'user-2'), 422) && await throws(() => B.openRow(row, other, 'user-1'), 422) && await throws(() => B.openRow(tampered, key, 'user-1'), 422));
+    check('no sealing key: refused, nothing stored in the clear', await throws(() => B.closeRow(c.save, '', 'user-1'), 500));
+  });
+
   console.log(failures ? `\n${failures} FAILED` : '\nAll checks pass.');
   process.exit(failures ? 1 : 0);
 })();
