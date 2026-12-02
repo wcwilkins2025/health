@@ -20,7 +20,7 @@ async function section(name, fn) { current = name; console.log(name); try { awai
 (async () => {
   await section('1. The library', async () => {
     const ids = new Set(LIB.foods.map(f => f.id));
-    check('127 foods and 97 meals', LIB.foods.length === 127 && LIB.meals.length === 97, [LIB.foods.length, LIB.meals.length]);
+    check('128 foods and 98 meals', LIB.foods.length === 128 && LIB.meals.length === 98, [LIB.foods.length, LIB.meals.length]);
     check('food ids are unique', ids.size === LIB.foods.length);
     check('meal ids are unique', new Set(LIB.meals.map(m => m.id)).size === LIB.meals.length);
     check('every ingredient is a library food', LIB.meals.every(m => m.ingredients.every(i => ids.has(i.food_id))));

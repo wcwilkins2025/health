@@ -267,6 +267,24 @@ window.HT_LIB = {
    "unit_grams": {}
   },
   {
+   "id": "cornish-game-hen",
+   "name": "Cornish game hen",
+   "category": "poultry",
+   "light": "green",
+   "carbs_per_serving": 0,
+   "serving": "6 oz cooked (about half a hen)",
+   "store_section": "Meat",
+   "note": "A 1 1/4 to 1 1/2 lb hen gives about 10 to 12 oz of meat. Sold frozen, often in twos.",
+   "unlocked": true,
+   "kcal_100": 259,
+   "protein_100": 22.3,
+   "fat_100": 18.2,
+   "carbs_100": 0,
+   "unit_grams": {
+    "hen": 310
+   }
+  },
+  {
    "id": "ground-turkey",
    "name": "Ground turkey",
    "category": "poultry",
@@ -2643,6 +2661,41 @@ window.HT_LIB = {
      "food_id": "pickles",
      "qty": 2,
      "unit": "spear"
+    }
+   ]
+  },
+  {
+   "id": "roast-cornish-game-hen-with-green-beans",
+   "name": "Roast Cornish game hen with green beans",
+   "meal_type": "lunch",
+   "portable": false,
+   "batch": false,
+   "instructions": "Thaw the hen in the fridge overnight if frozen. Heat the oven to 425\u00b0F. Pat the hen dry, rub it with the butter mashed with the minced garlic, salt and pepper, and squeeze the lemon over it. Roast breast up about 45 to 55 minutes, until the thigh reads 165\u00b0F and the juices run clear. Rest 5 minutes. Steam or saut\u00e9 the green beans while it rests. Eat half the hen (about 6 oz of meat); the other half keeps 3 days in the fridge.",
+   "ingredients": [
+    {
+     "food_id": "cornish-game-hen",
+     "qty": 6,
+     "unit": "oz"
+    },
+    {
+     "food_id": "butter",
+     "qty": 1,
+     "unit": "tbsp"
+    },
+    {
+     "food_id": "garlic",
+     "qty": 2,
+     "unit": "clove"
+    },
+    {
+     "food_id": "lemon-juice",
+     "qty": 1,
+     "unit": "tbsp"
+    },
+    {
+     "food_id": "green-beans",
+     "qty": 1,
+     "unit": "cup"
     }
    ]
   },
